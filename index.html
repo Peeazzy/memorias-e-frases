@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo da Memória Especial 🌹</title>
+<style>
+:root {
+  --rosa-claro: #ffe6ec;
+  --rosa-principal: #e91e63;
+  --rosa-carta: #f48fb1;
+  --cor-texto: #444;
+  --cinza-aviso: #666;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, var(--rosa-claro), #fff5f8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+  color: var(--cor-texto);
+}
+
+h1 {
+  font-size: 2.2em;
+  color: var(--rosa-principal);
+  margin: 10px 0 5px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+#placar-jogo {
+  font-size: 1.1em;
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+
+/* Container para os botões de ação */
+.botoes-acao {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.btn-acao {
+  background: transparent;
+  border: 2px solid var(--rosa-carta);
+  color: var(--rosa-carta);
+  padding: 5px 15px;
+  border-radius: 20px;
+  font-size: 0.9em;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.btn-acao:hover {
+  background: var(--rosa-carta);
+  color: white;
+}
+/* Estilo especial para o botão de 'perigo' (Revelar) */
+#btn-revelar {
+  border-color: #ff9a9a;
+  color: #ff7b7b;
+}
+#btn-revelar:hover {
+  background: #ff7b7b;
+  border-color: #ff7b7b;
+  color: white;
+}
+#btn-revelar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: transparent;
+  color: #ff9a9a;
+}
+
+.tabuleiro-do-amor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 650px;
+}
+
+.cartao-do-amor {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  perspective: 1000px;
+  cursor: pointer;
+}
+
+.cartao-do-amor .rotacao-interna {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  transform-style: preserve-3d;
+}
+
+.cartao-do-amor.virado .rotacao-interna {
+  transform: rotateY(180deg);
+}
+
+.lado-cartao {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.verso-cartao {
+  background-color: var(--rosa-carta);
+  color: white;
+  font-size: 2.2em;
+  user-select: none;
+}
+
+.frente-cartao {
+  background-color: #fff;
+  color: #c2185b;
+  transform: rotateY(180deg);
+  font-size: 0.9em;
+  line-height: 1.3em;
+  position: relative;
+}
+
+.numero-do-par {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 0.7em;
+  color: #f06292;
+  opacity: 0.5;
+}
+
+/* MODAL DE AVISO (NOVO) */
+#aviso-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: none; /* Começa escondido */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  animation: fadeIn 0.3s ease;
+}
+
+.aviso-caixa {
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  text-align: center;
+  max-width: 350px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+}
+
+.aviso-caixa h3 {
+  margin: 0 0 10px;
+  color: var(--rosa-principal);
+  font-size: 1.5em;
+}
+
+.aviso-caixa p {
+  color: var(--cinza-aviso);
+  font-size: 1.1em;
+  margin-bottom: 25px;
+}
+
+.aviso-botoes {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.btn-aviso {
+  border: none;
+  padding: 10px 20px;
+  border-radius: 25px;
+  font-size: 1em;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+#btn-confirmar-revelar {
+  background: var(--rosa-principal);
+  color: white;
+}
+#btn-confirmar-revelar:hover {
+  background: #c2185b;
+}
+
+#btn-cancelar-revelar {
+  background: #eee;
+  color: var(--cinza-aviso);
+}
+#btn-cancelar-revelar:hover {
+  background: #ddd;
+}
+
+
+/* TELA FINAL */
+#tela-final {
+  position: fixed;
+  inset: 0;
+  background: rgba(255,255,255,0.98);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 10;
+  color: var(--rosa-principal);
+  animation: fadeIn 0.8s ease-out;
+}
+
+#tela-final h2 {
+  font-size: 2.5em;
+  margin-bottom: 15px;
+}
+
+#tela-final p {
+  font-size: 1.3em;
+  margin-bottom: 30px;
+  max-width: 80%;
+}
+
+#tela-final button {
+  background: var(--rosa-principal);
+  color: white;
+  border: none;
+  padding: 12px 30px;
+  font-size: 1.1em;
+  border-radius: 30px;
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  box-shadow: 0 4px 10px rgba(233, 30, 99, 0.3);
+}
+
+#tela-final button:hover {
+  background: #c2185b;
+  transform: translateY(-2px);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 550px) {
+  h1 { font-size: 1.8em; }
+  .tabuleiro-do-amor { gap: 8px; max-width: 95%; }
+  .cartao-do-amor { aspect-ratio: 1; }
+  .aviso-caixa { width: 90%; }
+}
+</style>
+</head>
+<body>
+  <h1>Jogo da Memória Para Alguém Especial 🌹</h1>
+  <div id="placar-jogo">Pares encontrados: <span id="pares-achados">0</span>/12</div>
+  
+  <div class="botoes-acao">
+    <button class="btn-acao" id="btn-reiniciar">Reiniciar</button>
+    <button class="btn-acao" id="btn-revelar">Revelar</button>
+  </div>
+  
+  <div class="tabuleiro-do-amor" id="tabuleiro"></div>
+
+  <div id="tela-final">
+    <h2>Parabéns linda! ✨</h2>
+    <p>Descobriu todos os pares! Cada pedacinho dessa surpresa foi feito com muito carinho e amor. É só o começo! 💕</p>
+    <button onclick="iniciarJogo()">Jogar de Novo</button>
+  </div>
+  
+  <div id="aviso-modal">
+    <div class="aviso-caixa">
+      <h3>Calma aí Sarah!</h3>
+      <p>Clicando em sim, você perde toda a experiência da surpresa. Tem certeza?</p>
+      <div class="aviso-botoes">
+        <button class="btn-aviso" id="btn-cancelar-revelar">Cancelar</button>
+        <button class="btn-aviso" id="btn-confirmar-revelar">Sim, revelar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const frases = [
+  "Seu sorriso ilumina até meus dias nublados.",
+  "Cada vez que te olho, esqueço o resto do mundo.",
+  "Você é o motivo do meu bom humor do nada.",
+  "Se eu pudesse, guardava seu abraço num potinho.",
+  "Sua risada é a minha trilha sonora preferida.",
+  "Nem o tempo foi capaz de apagar o que você conseguiu.",
+  "Com você, tudo parece mais leve.",
+  "Até o silêncio contigo é confortável.",
+  "Você me traz uma paz que eu nunca soube que existia.",
+  "Te olhar é como ver o pôr do sol preferido.",
+  "Tem um jeitinho seu que não dá pra explicar.",
+  "Seu carinho cabe certinho no meu mundo.",
+  "Cada detalhe seu me faz sorrir sem perceber.",
+  "Você é tipo um abraço em forma de gente.",
+  "Quando penso em calmaria, lembro de você.",
+  "Tem algo em você que me deixa em paz só de lembrar.",
+  "Você é o tipo de pessoa que faz o dia valer a pena.",
+  "Tua presença é o meu melhor acaso.",
+  "O futuro parece ótimo com você por perto.",
+  "O jeito que você fala parece poesia disfarçada.",
+  "Nem preciso de sol quando você sorri.",
+  "Você tem o dom de deixar tudo mais bonito.",
+  "Nossa sintonia é uma coisa rara.",
+  "Te encontrar foi tipo sorte com destino junto."
+];
+
+const somVirar = new Audio('caminho/para/som_virar.mp3');
+const somAcertar = new Audio('caminho/para/som_acertar.mp3');
+const somVitoria = new Audio('caminho/para/som_vitoria.mp3');
+somVirar.volume = 0.5;
+somAcertar.volume = 0.4;
+
+let baralhoDeCartas = [];
+let primeiroClipe = null;
+let estaBloqueado = false;
+let contagemDePares = 0;
+
+const btnReiniciar = document.getElementById('btn-reiniciar');
+const btnRevelar = document.getElementById('btn-revelar');
+const avisoModal = document.getElementById('aviso-modal');
+const btnConfirmarRevelar = document.getElementById('btn-confirmar-revelar');
+const btnCancelarRevelar = document.getElementById('btn-cancelar-revelar');
+
+function iniciarJogo() {
+  const elementoTabuleiro = document.getElementById("tabuleiro");
+  const telaFinal = document.getElementById("tela-final");
+  
+  telaFinal.style.display = "none";
+  avisoModal.style.display = "none";
+  elementoTabuleiro.innerHTML = "";
+  contagemDePares = 0;
+  document.getElementById("pares-achados").textContent = contagemDePares;
+  primeiroClipe = null;
+  estaBloqueado = false;
+  
+  btnRevelar.disabled = false;
+  
+  baralhoDeCartas = [];
+  for (let i = 0; i < 12; i++) {
+    const fraseA = frases[i * 2];
+    const fraseB = frases[i * 2 + 1];
+    baralhoDeCartas.push({ idPar: i + 1, texto: fraseA });
+    baralhoDeCartas.push({ idPar: i + 1, texto: fraseB });
+  }
+
+  baralhoDeCartas.sort(() => Math.random() - 0.5);
+
+  baralhoDeCartas.forEach((carta, index) => {
+    const divCartao = document.createElement("div");
+    divCartao.classList.add("cartao-do-amor");
+    divCartao.dataset.id = carta.idPar;
+    divCartao.dataset.index = index;
+
+    divCartao.innerHTML = `
+      <div class="rotacao-interna">
+        <div class="lado-cartao frente-cartao">
+          <div class="numero-do-par">${carta.idPar}</div>
+          ${carta.texto}
+        </div>
+        <div class="lado-cartao verso-cartao">💖</div>
+      </div>
+    `;
+    
+    divCartao.addEventListener("click", lidaComCliqueNaCarta);
+    elementoTabuleiro.appendChild(divCartao);
+  });
+}
+
+function lidaComCliqueNaCarta() {
+  if (estaBloqueado || this.classList.contains("virado")) return;
+  
+  somVirar.play();
+  this.classList.add("virado");
+
+  if (!primeiroClipe) {
+    primeiroClipe = this;
+    return;
+  } 
+  
+  const segundoClipe = this;
+
+  if (primeiroClipe.dataset.id === segundoClipe.dataset.id) {
+    somAcertar.play();
+    primeiroClipe = null;
+    contagemDePares++;
+    document.getElementById("pares-achados").textContent = contagemDePares;
+    
+    if (contagemDePares === 12) {
+      somVitoria.play();
+      btnRevelar.disabled = true;
+      setTimeout(() => {
+        document.getElementById("tela-final").style.display = "flex";
+      }, 1200);
+    }
+  } else {
+    estaBloqueado = true;
+    
+    setTimeout(() => {
+      primeiroClipe.classList.remove("virado");
+      segundoClipe.classList.remove("virado");
+      primeiroClipe = null;
+      estaBloqueado = false;
+    }, 1200);
+  }
+}
+
+
+btnReiniciar.addEventListener('click', iniciarJogo);
+
+btnRevelar.addEventListener('click', () => {
+  avisoModal.style.display = 'flex';
+});
+
+btnCancelarRevelar.addEventListener('click', () => {
+  avisoModal.style.display = 'none';
+});
+
+btnConfirmarRevelar.addEventListener('click', () => {
+  avisoModal.style.display = 'none';
+
+  estaBloqueado = true;
+  btnRevelar.disabled = true;
+  
+  const todosCartoes = document.querySelectorAll('.cartao-do-amor');
+  todosCartoes.forEach((cartao, index) => {
+    setTimeout(() => {
+      cartao.classList.add('virado');
+    }, index * 50);
+  });
+});
+
+iniciarJogo();
+</script>
+</body>
+</html>
